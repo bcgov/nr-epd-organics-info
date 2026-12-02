@@ -50,7 +50,7 @@ jobs:
           notify: "false"
 
       - name: Notify on failure
-        if: failure() && contains(needs.*.result, 'failure')
+        if: failure()
         uses: bcgov/actions/workflow-notifier@92b2d30258fc67af14cdaa1b6ffddbf6dce86118 # v0.17.0
         with:
           notify_codeowners: never

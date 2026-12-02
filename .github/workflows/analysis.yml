@@ -150,7 +150,7 @@ jobs:
   notify:
     name: Notify on failure
     needs: [backend-tests, frontend-tests, trivy]
-    if: failure() && github.event_name != 'pull_request' && github.event_name != 'pull_request_target' && github.ref == 'refs/heads/main'
+    if: failure() && github.ref == 'refs/heads/main'
     runs-on: ubuntu-slim
     permissions:
       contents: read
