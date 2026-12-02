@@ -128,9 +128,17 @@ jobs:
       contents: read
       issues: write
       pull-requests: read
-    timeout-minutes: 1
+    timeout-minutes: 2
     steps:
       - uses: bcgov/actions/workflow-results@acc058abf85bb183dad21b839a92a40a4ff47af3 # v0.14.0
         with:
           needs: ${{ toJson(needs) }}
           title: Merge Results
+          notify: "false"
+
+      - name: Notify on failure
+        if: failure()
+        uses: bcgov/actions/workflow-notifier@92b2d30258fc67af14cdaa1b6ffddbf6dce86118 # v0.17.0
+        with:
+          notify_codeowners: never
+          notify_users: DonVergamini, tungjulie, mani-my
