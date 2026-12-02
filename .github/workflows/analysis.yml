@@ -144,22 +144,3 @@ jobs:
       - uses: bcgov/actions/workflow-results@acc058abf85bb183dad21b839a92a40a4ff47af3 # v0.14.0
         with:
           needs: ${{ toJson(needs) }}
-          notify: "false"
-
-  # Opens or comments on a "fix: failure in Analysis" issue when any job above fails on main
-  notify:
-    name: Notify on failure
-    needs: [backend-tests, frontend-tests, trivy]
-    if: failure() && github.ref == 'refs/heads/main'
-    runs-on: ubuntu-slim
-    permissions:
-      contents: read
-      issues: write
-      pull-requests: read
-    timeout-minutes: 2
-    steps:
-      - name: Notify on failure
-        uses: bcgov/actions/workflow-notifier@92b2d30258fc67af14cdaa1b6ffddbf6dce86118 # v0.17.0
-        with:
-          notify_codeowners: never
-          notify_users: DonVergamini, tungjulie, mani-my
