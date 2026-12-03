@@ -1,7 +1,7 @@
 import { NestExpressApplication } from '@nestjs/platform-express';
 import { bootstrap } from './app';
 
-jest.mock('prom-client', () => ({
+jest.mock('@prometheus-io/client', () => ({
   Registry: jest.fn().mockImplementation(() => ({})),
   collectDefaultMetrics: jest.fn().mockImplementation(() => ({}))
 }));
