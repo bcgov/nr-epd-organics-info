@@ -32,7 +32,7 @@
     "@vitejs/plugin-react": "^6.0.0",
     "clsx": "^2.1.1",
     "leaflet": "^1.9.4",
-    "leaflet.markercluster": "^1.5.3",
+    "leaflet.markercluster": "^2.0.0",
     "match-sorter": "^8.0.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
