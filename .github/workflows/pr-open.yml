@@ -26,7 +26,6 @@ jobs:
           tag_fallback: latest
           triggers: ${{ matrix.package }}/
 
-  # https://github.com/bcgov/action-deployer-openshift
   deploys:
     name: Deploys
     needs: [builds]
