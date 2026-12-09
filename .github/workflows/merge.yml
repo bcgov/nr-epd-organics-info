@@ -40,7 +40,7 @@ jobs:
       # Resolve the image digest built for this commit (squash merges walk back to the PR build)
       - name: Resolve image
         id: tracker
-        uses: bcgov/actions/image-tracker@92b2d30258fc67af14cdaa1b6ffddbf6dce86118 # v0.17.0
+        uses: bcgov/actions/image-tracker@32a9fac5afe745cca5b5ea52daf84261eaadf4b4 # v0.17.1
         with:
           packages: ${{ matrix.package }}
 
@@ -130,7 +130,7 @@ jobs:
       pull-requests: read
     timeout-minutes: 2
     steps:
-      - uses: bcgov/actions/workflow-results@92b2d30258fc67af14cdaa1b6ffddbf6dce86118 # v0.17.0
+      - uses: bcgov/actions/workflow-results@32a9fac5afe745cca5b5ea52daf84261eaadf4b4 # v0.17.1
         with:
           needs: ${{ toJson(needs) }}
           title: Merge Results
@@ -138,7 +138,7 @@ jobs:
 
       - name: Notify on failure
         if: failure()
-        uses: bcgov/actions/workflow-notifier@92b2d30258fc67af14cdaa1b6ffddbf6dce86118 # v0.17.0
+        uses: bcgov/actions/workflow-notifier@32a9fac5afe745cca5b5ea52daf84261eaadf4b4 # v0.17.1
         with:
           notify_codeowners: never
           notify_users: DonVergamini, tungjulie, mani-my
