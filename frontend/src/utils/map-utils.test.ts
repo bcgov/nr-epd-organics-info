@@ -1,6 +1,10 @@
 import L, { LatLngTuple } from 'leaflet'
 
-import { distanceTo, isPointInsidePolygon } from '@/utils/map-utils'
+import {
+  distanceTo,
+  getLegendGraphicUrl,
+  isPointInsidePolygon,
+} from '@/utils/map-utils'
 
 describe('Test suite for map-utils', () => {
   it('should test distanceTo', () => {
@@ -28,5 +32,38 @@ describe('Test suite for map-utils', () => {
     expect(isPointInsidePolygon(point, polygon)).toBe(true)
 
     expect(isPointInsidePolygon([22, -33], polygon)).toBe(false)
+  })
+
+  it('should build WMS GetLegendGraphic URL', () => {
+    expect(
+      getLegendGraphicUrl({
+        name: 'Test Layer',
+        url: 'https://openmaps.gov.bc.ca/geo/pub/TEST/ows',
+        layers: 'pub:TEST',
+        styles: '1778',
+        webUrl: 'https://example.com',
+      }),
+    ).toBe(
+      'https://openmaps.gov.bc.ca/geo/pub/TEST/ows?SERVICE=WMS&VERSION=1.1.1&REQUEST=GetLegendGraphic&FORMAT=image%2Fpng&LAYER=pub%3ATEST&STYLE=1778',
+    )
+
+    expect(
+      getLegendGraphicUrl({
+        name: 'No Styles',
+        url: 'https://openmaps.gov.bc.ca/geo/pub/TEST/ows?foo=bar',
+        layers: 'pub:TEST',
+        webUrl: 'https://example.com',
+      }),
+    ).toBe(
+      'https://openmaps.gov.bc.ca/geo/pub/TEST/ows?foo=bar&SERVICE=WMS&VERSION=1.1.1&REQUEST=GetLegendGraphic&FORMAT=image%2Fpng&LAYER=pub%3ATEST',
+    )
+
+    expect(
+      getLegendGraphicUrl({
+        name: 'Missing layers',
+        url: 'https://openmaps.gov.bc.ca/geo/pub/TEST/ows',
+        webUrl: 'https://example.com',
+      }),
+    ).toBeUndefined()
   })
 })
