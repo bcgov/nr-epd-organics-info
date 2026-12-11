@@ -67,16 +67,60 @@ label.data-layers-checkbox-item .MuiCheckbox-root {
   padding: 8px;
 }
 
-.data-layers-toggle-group--small label.data-layers-checkbox-item {
-  flex-direction: row-reverse;
-  padding: 0 16px;
-  color: var(--typography-color-primary);
+.data-layers-toggle-group--small .data-layers-checkbox-row {
+  padding: 0 8px 0 16px;
   background-color: var(--surface-color-brand-gray-20);
   border: 1px solid var(--surface-color-border-medium);
   border-radius: 4px;
 }
 
+.data-layers-toggle-group--small label.data-layers-checkbox-item {
+  flex-direction: row-reverse;
+  padding: 0;
+  color: var(--typography-color-primary);
+}
+
+.data-layers-toggle-group--small button.data-layer-legend-button {
+  min-width: 44px;
+  min-height: 44px;
+}
+
 label.data-layers-checkbox-item .MuiFormControlLabel-label {
   flex: 1;
   text-align: left;
+}
+
+.data-layers-checkbox-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px;
+}
+
+.data-layers-checkbox-row .data-layers-checkbox-item {
+  flex: 1;
+}
+
+button.data-layer-legend-button {
+  color: var(--typography-color-secondary);
+  flex-shrink: 0;
+}
+
+button.data-layer-legend-button:hover,
+button.data-layer-legend-button--active {
+  color: var(--typography-color-primary);
+}
+
+.data-layer-legend {
+  padding: 4px 8px 8px 36px;
+}
+
+.data-layers-toggle-group--small .data-layer-legend {
+  padding: 6px 16px 8px;
+}
+
+.data-layer-legend-img {
+  display: block;
+  max-width: 100%;
+  height: auto;
 }

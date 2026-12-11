@@ -1,5 +1,28 @@
 import L, { LatLngTuple, LatLngExpression } from 'leaflet'
 
+import { DataLayer } from '@/interfaces/data-layers'
+
+/**
+ * Builds an OGC WMS GetLegendGraphic URL for a GeoBC data layer.
+ */
+export function getLegendGraphicUrl(layer: DataLayer): string | undefined {
+  if (!layer.url || !layer.layers) {
+    return undefined
+  }
+  const params = new URLSearchParams({
+    SERVICE: 'WMS',
+    VERSION: '1.1.1',
+    REQUEST: 'GetLegendGraphic',
+    FORMAT: 'image/png',
+    LAYER: layer.layers,
+  })
+  if (layer.styles) {
+    params.set('STYLE', layer.styles)
+  }
+  const separator = layer.url.includes('?') ? '&' : '?'
+  return `${layer.url}${separator}${params.toString()}`
+}
+
 export function distanceTo(
   start: LatLngExpression,
   end: LatLngExpression,

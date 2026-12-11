@@ -1,4 +1,4 @@
-import { screen } from '@testing-library/react'
+import { fireEvent, screen } from '@testing-library/react'
 
 import { DataLayersCheckboxGroup } from './DataLayersCheckboxGroup'
 import { render } from '@/test-utils'
@@ -98,5 +98,44 @@ describe('Test suite for DataLayersCheckboxGroup', () => {
 
     const resetLink = screen.getByRole('button', { name: 'Clear All' })
     await user.click(resetLink)
+  })
+
+  it('should toggle layer legend graphic and handle load error', async () => {
+    const { user } = renderComponent(false)
+
+    const layerName = 'Water Licence Points of Diversion – Springs'
+    expect(
+      screen.queryByRole('img', { name: `${layerName} legend` }),
+    ).not.toBeInTheDocument()
+
+    const legendBtn = screen.getByRole('button', {
+      name: `Legend for ${layerName}`,
+    })
+    expect(legendBtn).toHaveAttribute('aria-expanded', 'false')
+
+    await user.click(legendBtn)
+    expect(legendBtn).toHaveAttribute('aria-expanded', 'true')
+
+    const img = screen.getByRole('img', { name: `${layerName} legend` })
+    expect(img).toHaveAttribute(
+      'src',
+      expect.stringContaining('REQUEST=GetLegendGraphic'),
+    )
+    expect(img).toHaveAttribute('src', expect.stringContaining('STYLE=1836'))
+    expect(img.parentElement).toHaveClass('wl-pod-springs')
+
+    fireEvent.error(img)
+    expect(screen.getByText('Legend unavailable')).toBeInTheDocument()
+
+    await user.click(legendBtn)
+    expect(legendBtn).toHaveAttribute('aria-expanded', 'false')
+
+    // Reopening resets error state and retries loading the legend image
+    await user.click(legendBtn)
+    expect(legendBtn).toHaveAttribute('aria-expanded', 'true')
+    expect(screen.queryByText('Legend unavailable')).not.toBeInTheDocument()
+    expect(
+      screen.getByRole('img', { name: `${layerName} legend` }),
+    ).toBeInTheDocument()
   })
 })
