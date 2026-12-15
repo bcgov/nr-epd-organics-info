@@ -115,6 +115,20 @@ button.data-layer-legend-button--active {
   padding: 4px 8px 8px 36px;
 }
 
+.data-layer-legend--single {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.data-layer-legend--single .data-layer-legend-img {
+  flex-shrink: 0;
+}
+
+.data-layer-legend-label {
+  color: var(--typography-color-secondary);
+}
+
 .data-layers-toggle-group--small .data-layer-legend {
   padding: 6px 16px 8px;
 }

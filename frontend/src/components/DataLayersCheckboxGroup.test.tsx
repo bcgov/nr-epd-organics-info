@@ -134,8 +134,40 @@ describe('Test suite for DataLayersCheckboxGroup', () => {
     await user.click(legendBtn)
     expect(legendBtn).toHaveAttribute('aria-expanded', 'true')
     expect(screen.queryByText('Legend unavailable')).not.toBeInTheDocument()
-    expect(
-      screen.getByRole('img', { name: `${layerName} legend` }),
-    ).toBeInTheDocument()
+    const reloadedImg = screen.getByRole('img', { name: `${layerName} legend` })
+    expect(reloadedImg).toBeInTheDocument()
+
+    // Multi-rule legend image (>24px) does not duplicate layer name
+    Object.defineProperty(reloadedImg, 'naturalWidth', {
+      configurable: true,
+      value: 214,
+    })
+    Object.defineProperty(reloadedImg, 'naturalHeight', {
+      configurable: true,
+      value: 80,
+    })
+    fireEvent.load(reloadedImg)
+    expect(reloadedImg.parentElement).not.toHaveClass('data-layer-legend--single')
+    expect(screen.getAllByText(layerName)).toHaveLength(1)
+
+    // Single-icon legend image (<=24px) replicates layer name next to icon
+    const singleLayerName = 'ALC Agricultural Land Reserve Lines'
+    await user.click(
+      screen.getByRole('button', { name: `Legend for ${singleLayerName}` }),
+    )
+    const singleImg = screen.getByRole('img', {
+      name: `${singleLayerName} legend`,
+    })
+    Object.defineProperty(singleImg, 'naturalWidth', {
+      configurable: true,
+      value: 20,
+    })
+    Object.defineProperty(singleImg, 'naturalHeight', {
+      configurable: true,
+      value: 20,
+    })
+    fireEvent.load(singleImg)
+    expect(singleImg.parentElement).toHaveClass('data-layer-legend--single')
+    expect(screen.getAllByText(singleLayerName)).toHaveLength(2)
   })
 })

@@ -43,6 +43,7 @@ function DataLayerItem({
 }: Readonly<DataLayerItemProps>) {
   const [isLegendOpen, setIsLegendOpen] = useState<boolean>(false)
   const [hasError, setHasError] = useState<boolean>(false)
+  const [isSingleIcon, setIsSingleIcon] = useState<boolean>(false)
   const legendUrl = getLegendGraphicUrl(layer)
 
   return (
@@ -78,18 +79,43 @@ function DataLayerItem({
       </div>
       {legendUrl && (
         <Collapse in={isLegendOpen} timeout="auto" unmountOnExit>
-          <div className={clsx('data-layer-legend', layer.className)}>
+          <div
+            className={clsx(
+              'data-layer-legend',
+              isSingleIcon && 'data-layer-legend--single',
+              layer.className,
+            )}
+          >
             {hasError ? (
               <Typography variant="caption" color="text.secondary">
                 Legend unavailable
               </Typography>
             ) : (
-              <img
-                src={legendUrl}
-                alt={`${layer.name} legend`}
-                className="data-layer-legend-img"
-                onError={() => setHasError(true)}
-              />
+              <>
+                <img
+                  src={legendUrl}
+                  alt={`${layer.name} legend`}
+                  className="data-layer-legend-img"
+                  onLoad={(e) => {
+                    const { naturalWidth, naturalHeight } = e.currentTarget
+                    setIsSingleIcon(
+                      naturalWidth > 0 &&
+                        naturalHeight > 0 &&
+                        naturalWidth <= 24 &&
+                        naturalHeight <= 24,
+                    )
+                  }}
+                  onError={() => setHasError(true)}
+                />
+                {isSingleIcon && (
+                  <Typography
+                    variant="caption"
+                    className="data-layer-legend-label"
+                  >
+                    {layer.name}
+                  </Typography>
+                )}
+              </>
             )}
           </div>
         </Collapse>
