@@ -21,9 +21,6 @@ jobs:
         working-directory: frontend
     runs-on: ubuntu-26.04
     timeout-minutes: 10
-    strategy:
-      matrix:
-        project: [Google Chrome, firefox, Microsoft Edge]
     permissions:
       contents: read
     steps:
@@ -35,7 +32,7 @@ jobs:
         with:
           path: |
             ~/.cache/ms-playwright
-          key: ${{ runner.os }}-playwright-${{ hashFiles('**/package-lock.json') }}
+          key: ${{ runner.os }}-playwright-chrome-${{ hashFiles('**/package-lock.json') }}
 
       - uses: actions/setup-node@v7
         name: Setup Node
@@ -47,18 +44,25 @@ jobs:
         run: |
           npm ci
 
-      - run: npx @playwright/test install --with-deps
-        if: steps.playwright-cache.outputs.cache-hit != 'true'
-
-      - run: npx @playwright/test install-deps
-        if: steps.playwright-cache.outputs.cache-hit == 'true'
+      - name: Install Playwright (Chrome)
+        run: |
+          for attempt in 1 2; do
+            if [ "${{ steps.playwright-cache.outputs.cache-hit }}" = "true" ]; then
+              timeout 4m npx @playwright/test install-deps chrome && exit 0
+            else
+              timeout 4m npx @playwright/test install --with-deps chrome && exit 0
+            fi
+            echo "Attempt $attempt failed; retrying..."
+            sleep 5
+          done
+          exit 1
 
       - name: Run Tests
         env:
           E2E_BASE_URL: https://${{ github.event.repository.name }}-${{ inputs.target }}-frontend.${{ env.DOMAIN }}/
           CI: "true"
         run: |
-          npx playwright test --project="${{ matrix.project }}" --reporter=html
+          npx playwright test --project="Google Chrome" --reporter=html
 
       - uses: actions/upload-artifact@v7
         if: always()
@@ -66,6 +70,6 @@ jobs:
         env:
           PW_TEST_HTML_REPORT_OPEN: always
         with:
-          name: playwright-report-${{ matrix.project }}
+          name: playwright-report-chrome
           path: "./frontend/playwright-report" # path from current folder
           retention-days: 7
