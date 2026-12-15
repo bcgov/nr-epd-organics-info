@@ -47,6 +47,27 @@ function DataLayerItem({
   const [isSingleIcon, setIsSingleIcon] = useState<boolean>(false)
   const legendUrl = getLegendGraphicUrl(layer)
 
+  const legendImg = legendUrl ? (
+    <img
+      src={legendUrl}
+      alt={`${layer.name} legend`}
+      className="data-layer-legend-img"
+      style={
+        layer.legendCropTop ? { marginTop: -layer.legendCropTop } : undefined
+      }
+      onLoad={(e) => {
+        const { naturalWidth, naturalHeight } = e.currentTarget
+        setIsSingleIcon(
+          naturalWidth > 0 &&
+            naturalHeight > 0 &&
+            naturalWidth <= 24 &&
+            naturalHeight <= 24,
+        )
+      }}
+      onError={() => setHasError(true)}
+    />
+  ) : null
+
   useEffect(() => {
     if (checked) {
       setHasError(false)
@@ -104,21 +125,11 @@ function DataLayerItem({
               </Typography>
             ) : (
               <>
-                <img
-                  src={legendUrl}
-                  alt={`${layer.name} legend`}
-                  className="data-layer-legend-img"
-                  onLoad={(e) => {
-                    const { naturalWidth, naturalHeight } = e.currentTarget
-                    setIsSingleIcon(
-                      naturalWidth > 0 &&
-                        naturalHeight > 0 &&
-                        naturalWidth <= 24 &&
-                        naturalHeight <= 24,
-                    )
-                  }}
-                  onError={() => setHasError(true)}
-                />
+                {layer.legendCropTop ? (
+                  <div className="data-layer-legend-crop">{legendImg}</div>
+                ) : (
+                  legendImg
+                )}
                 {isSingleIcon && (
                   <Typography
                     variant="caption"

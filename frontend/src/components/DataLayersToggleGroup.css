@@ -121,6 +121,7 @@ button.data-layer-legend-button--active {
   gap: 8px;
 }
 
+.data-layer-legend--single .data-layer-legend-crop,
 .data-layer-legend--single .data-layer-legend-img {
   flex-shrink: 0;
 }
@@ -131,6 +132,10 @@ button.data-layer-legend-button--active {
 
 .data-layers-toggle-group--small .data-layer-legend {
   padding: 6px 16px 8px;
+}
+
+.data-layer-legend-crop {
+  overflow: hidden;
 }
 
 .data-layer-legend-img {

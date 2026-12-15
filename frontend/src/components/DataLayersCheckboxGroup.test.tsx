@@ -197,4 +197,13 @@ describe('Test suite for DataLayersCheckboxGroup', () => {
     expect(cb).not.toBeChecked()
     expect(legendBtn).toHaveAttribute('aria-expanded', 'false')
   })
+
+  it('should crop top "Labels Only" row for FWA layers with legendCropTop', async () => {
+    const { user } = renderComponent(false)
+
+    await user.click(screen.getByLabelText('FWA Lakes'))
+    const img = screen.getByRole('img', { name: 'FWA Lakes legend' })
+    expect(img).toHaveStyle({ marginTop: '-20px' })
+    expect(img.parentElement).toHaveClass('data-layer-legend-crop')
+  })
 })
