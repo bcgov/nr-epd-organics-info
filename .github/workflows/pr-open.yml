@@ -32,6 +32,7 @@ jobs:
     uses: ./.github/workflows/.deploy.yml
     secrets: inherit
     permissions:
+      actions: read
       contents: read
     with:
       autoscaling: false
