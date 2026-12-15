@@ -27,7 +27,7 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - name: ZAP Scan
-        uses: bcgov/actions/scan-url@32a9fac5afe745cca5b5ea52daf84261eaadf4b4 # v0.17.1
+        uses: bcgov/actions/scan-url@985fb26cb0d0a9e58b7b2527b2dcbc1649879bcd # v1.0.0
         with:
           url: https://${{ env.PREFIX }}-${{ matrix.name }}.${{ env.DOMAIN }}
 
@@ -43,7 +43,7 @@ jobs:
       pull-requests: read
     timeout-minutes: 1
     steps:
-      - uses: bcgov/actions/workflow-results@32a9fac5afe745cca5b5ea52daf84261eaadf4b4 # v0.17.1
+      - uses: bcgov/actions/workflow-results@985fb26cb0d0a9e58b7b2527b2dcbc1649879bcd # v1.0.0
         with:
           needs: ${{ toJson(needs) }}
           title: Scheduled Results

@@ -68,7 +68,7 @@ jobs:
     steps:
       - uses: actions/checkout@v7
       - name: Deploy
-        uses: bcgov/actions-openshift/oc-runner@4f90febac02688f457ab02f1b596aa069a118280 # v0.13.0
+        uses: bcgov/actions-openshift/oc-runner@f0412e07a8bbddd9931dc16e3c77ceeebbf358a3 # v1.0.0
         with:
           oc_namespace: ${{ vars.oc_namespace }}
           oc_token: ${{ secrets.oc_token }}
