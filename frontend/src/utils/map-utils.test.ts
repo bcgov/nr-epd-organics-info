@@ -44,7 +44,7 @@ describe('Test suite for map-utils', () => {
         webUrl: 'https://example.com',
       }),
     ).toBe(
-      'https://openmaps.gov.bc.ca/geo/pub/TEST/ows?SERVICE=WMS&VERSION=1.1.1&REQUEST=GetLegendGraphic&FORMAT=image%2Fpng&LAYER=pub%3ATEST&STYLE=1778',
+      'https://openmaps.gov.bc.ca/geo/pub/TEST/ows?SERVICE=WMS&VERSION=1.1.1&REQUEST=GetLegendGraphic&FORMAT=image%2Fpng&TRANSPARENT=true&LAYER=pub%3ATEST&STYLE=1778',
     )
 
     expect(
@@ -55,7 +55,7 @@ describe('Test suite for map-utils', () => {
         webUrl: 'https://example.com',
       }),
     ).toBe(
-      'https://openmaps.gov.bc.ca/geo/pub/TEST/ows?foo=bar&SERVICE=WMS&VERSION=1.1.1&REQUEST=GetLegendGraphic&FORMAT=image%2Fpng&LAYER=pub%3ATEST',
+      'https://openmaps.gov.bc.ca/geo/pub/TEST/ows?foo=bar&SERVICE=WMS&VERSION=1.1.1&REQUEST=GetLegendGraphic&FORMAT=image%2Fpng&TRANSPARENT=true&LAYER=pub%3ATEST',
     )
 
     expect(

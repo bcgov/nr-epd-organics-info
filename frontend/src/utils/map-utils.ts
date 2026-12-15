@@ -14,6 +14,7 @@ export function getLegendGraphicUrl(layer: DataLayer): string | undefined {
     VERSION: '1.1.1',
     REQUEST: 'GetLegendGraphic',
     FORMAT: 'image/png',
+    TRANSPARENT: 'true',
     LAYER: layer.layers,
   })
   if (layer.styles) {
