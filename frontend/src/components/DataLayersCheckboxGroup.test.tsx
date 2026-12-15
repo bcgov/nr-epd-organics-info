@@ -170,4 +170,31 @@ describe('Test suite for DataLayersCheckboxGroup', () => {
     expect(singleImg.parentElement).toHaveClass('data-layer-legend--single')
     expect(screen.getAllByText(singleLayerName)).toHaveLength(2)
   })
+
+  it('should auto-expand legend when layer is checked and collapse on uncheck', async () => {
+    const { user } = renderComponent(false)
+
+    const layerName = 'Aquifers - Subtype'
+    const cb = screen.getByLabelText(layerName)
+    const legendBtn = screen.getByRole('button', {
+      name: `Legend for ${layerName}`,
+    })
+    expect(legendBtn).toHaveAttribute('aria-expanded', 'false')
+
+    await user.click(cb)
+    expect(cb).toBeChecked()
+    expect(legendBtn).toHaveAttribute('aria-expanded', 'true')
+    expect(
+      screen.getByRole('img', { name: `${layerName} legend` }),
+    ).toBeInTheDocument()
+
+    // Manual collapse while checked
+    await user.click(legendBtn)
+    expect(legendBtn).toHaveAttribute('aria-expanded', 'false')
+
+    // Uncheck collapses (and keeps collapsed)
+    await user.click(cb)
+    expect(cb).not.toBeChecked()
+    expect(legendBtn).toHaveAttribute('aria-expanded', 'false')
+  })
 })

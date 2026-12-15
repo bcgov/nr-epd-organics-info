@@ -9,7 +9,8 @@ import {
   Stack,
   Typography,
 } from '@mui/material'
-import InfoOutlinedIcon from '@mui/icons-material/InfoOutlined'
+import AddIcon from '@mui/icons-material/Add'
+import RemoveIcon from '@mui/icons-material/Remove'
 import clsx from 'clsx'
 
 import { useIsDataLayerOn } from '@/features/map/map-slice'
@@ -41,10 +42,17 @@ function DataLayerItem({
   checked,
   onToggle,
 }: Readonly<DataLayerItemProps>) {
-  const [isLegendOpen, setIsLegendOpen] = useState<boolean>(false)
+  const [isLegendOpen, setIsLegendOpen] = useState<boolean>(checked)
   const [hasError, setHasError] = useState<boolean>(false)
   const [isSingleIcon, setIsSingleIcon] = useState<boolean>(false)
   const legendUrl = getLegendGraphicUrl(layer)
+
+  useEffect(() => {
+    if (checked) {
+      setHasError(false)
+    }
+    setIsLegendOpen(checked)
+  }, [checked])
 
   return (
     <div>
@@ -73,7 +81,11 @@ function DataLayerItem({
               setIsLegendOpen((prev) => !prev)
             }}
           >
-            <InfoOutlinedIcon fontSize="small" />
+            {isLegendOpen ? (
+              <RemoveIcon fontSize="small" />
+            ) : (
+              <AddIcon fontSize="small" />
+            )}
           </IconButton>
         )}
       </div>
