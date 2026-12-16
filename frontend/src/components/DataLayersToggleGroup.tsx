@@ -5,12 +5,17 @@ import {
   Collapse,
   FormControlLabel,
   FormGroup,
+  IconButton,
   Stack,
+  Typography,
 } from '@mui/material'
+import AddIcon from '@mui/icons-material/Add'
+import RemoveIcon from '@mui/icons-material/Remove'
 import clsx from 'clsx'
 
 import { useIsDataLayerOn } from '@/features/map/map-slice'
 import { DataLayer, DataLayerGroup } from '@/interfaces/data-layers'
+import { getLegendGraphicUrl } from '@/utils/map-utils'
 
 import DownArrow from '@/assets/svgs/fa-caret-down.svg?react'
 
@@ -24,6 +29,122 @@ interface Props {
   isSmall: boolean
   forceAction?: ForceAction
   setForceAction: (action: ForceAction) => void
+}
+
+interface DataLayerItemProps {
+  layer: DataLayer
+  checked: boolean
+  onToggle: (layer: DataLayer) => void
+}
+
+function DataLayerItem({
+  layer,
+  checked,
+  onToggle,
+}: Readonly<DataLayerItemProps>) {
+  const [isLegendOpen, setIsLegendOpen] = useState<boolean>(checked)
+  const [hasError, setHasError] = useState<boolean>(false)
+  const [isSingleIcon, setIsSingleIcon] = useState<boolean>(false)
+  const legendUrl = getLegendGraphicUrl(layer)
+
+  const legendImg = legendUrl ? (
+    <img
+      src={legendUrl}
+      alt={`${layer.name} legend`}
+      className="data-layer-legend-img"
+      style={
+        layer.legendCropTop ? { marginTop: -layer.legendCropTop } : undefined
+      }
+      onLoad={(e) => {
+        const { naturalWidth, naturalHeight } = e.currentTarget
+        setIsSingleIcon(
+          naturalWidth > 0 &&
+            naturalHeight > 0 &&
+            naturalWidth <= 24 &&
+            naturalHeight <= 24,
+        )
+      }}
+      onError={() => setHasError(true)}
+    />
+  ) : null
+
+  useEffect(() => {
+    if (checked) {
+      setHasError(false)
+    }
+    setIsLegendOpen(checked)
+  }, [checked])
+
+  return (
+    <div>
+      <div className="data-layers-checkbox-row">
+        <FormControlLabel
+          control={<Checkbox />}
+          checked={checked}
+          label={layer.name}
+          className="data-layers-checkbox-item"
+          onChange={() => onToggle(layer)}
+        />
+        {legendUrl && (
+          <IconButton
+            size="small"
+            className={clsx(
+              'data-layer-legend-button',
+              isLegendOpen && 'data-layer-legend-button--active',
+            )}
+            aria-label={`Legend for ${layer.name}`}
+            aria-expanded={isLegendOpen}
+            title={isLegendOpen ? 'Hide legend' : 'Show legend'}
+            onClick={() => {
+              if (!isLegendOpen) {
+                setHasError(false)
+              }
+              setIsLegendOpen((prev) => !prev)
+            }}
+          >
+            {isLegendOpen ? (
+              <RemoveIcon fontSize="small" />
+            ) : (
+              <AddIcon fontSize="small" />
+            )}
+          </IconButton>
+        )}
+      </div>
+      {legendUrl && (
+        <Collapse in={isLegendOpen} timeout="auto" unmountOnExit>
+          <div
+            className={clsx(
+              'data-layer-legend',
+              isSingleIcon && 'data-layer-legend--single',
+              layer.className,
+            )}
+          >
+            {hasError ? (
+              <Typography variant="caption" color="text.secondary">
+                Legend unavailable
+              </Typography>
+            ) : (
+              <>
+                {layer.legendCropTop ? (
+                  <div className="data-layer-legend-crop">{legendImg}</div>
+                ) : (
+                  legendImg
+                )}
+                {isSingleIcon && (
+                  <Typography
+                    variant="caption"
+                    className="data-layer-legend-label"
+                  >
+                    {layer.name}
+                  </Typography>
+                )}
+              </>
+            )}
+          </div>
+        </Collapse>
+      )}
+    </div>
+  )
 }
 
 export function DataLayersToggleGroup({
@@ -86,13 +207,11 @@ export function DataLayersToggleGroup({
         <FormGroup className="data-layers-checkbox-list">
           {group.layers.map((layer: DataLayer) =>
             layer.url ? (
-              <FormControlLabel
+              <DataLayerItem
                 key={`dataLayerCheckBox-${layer.name}`}
-                control={<Checkbox />}
+                layer={layer}
                 checked={isDataLayerChecked(layer)}
-                label={layer.name}
-                className="data-layers-checkbox-item"
-                onChange={() => onLayerToggle(layer)}
+                onToggle={onLayerToggle}
               />
             ) : null,
           )}

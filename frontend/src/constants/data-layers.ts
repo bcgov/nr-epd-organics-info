@@ -129,6 +129,7 @@ export const DATA_LAYER_GROUPS: DataLayerGroup[] = [
         url: `${BASE_URL}/WHSE_BASEMAPPING.FWA_LAKES_POLY/ows`,
         layers: 'pub:WHSE_BASEMAPPING.FWA_LAKES_POLY',
         styles: '705_706_707',
+        legendCropTop: 20,
         webUrl:
           'https://catalogue.data.gov.bc.ca/dataset/freshwater-atlas-lakes',
       },
@@ -145,6 +146,7 @@ export const DATA_LAYER_GROUPS: DataLayerGroup[] = [
         url: `${BASE_URL}/WHSE_BASEMAPPING.FWA_STREAM_NETWORKS_SP/ows`,
         layers: 'pub:WHSE_BASEMAPPING.FWA_STREAM_NETWORKS_SP',
         styles: '698_699',
+        legendCropTop: 20,
         webUrl:
           'https://catalogue.data.gov.bc.ca/dataset/freshwater-atlas-stream-network',
       },
@@ -153,6 +155,7 @@ export const DATA_LAYER_GROUPS: DataLayerGroup[] = [
         url: `${BASE_URL}/WHSE_BASEMAPPING.FWA_WETLANDS_POLY/ows`,
         layers: 'pub:WHSE_BASEMAPPING.FWA_WETLANDS_POLY',
         styles: '708_709_710',
+        legendCropTop: 20,
         webUrl:
           'https://catalogue.data.gov.bc.ca/dataset/freshwater-atlas-wetlands',
       },
