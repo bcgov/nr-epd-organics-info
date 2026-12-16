@@ -44,7 +44,20 @@ describe('Test suite for map-utils', () => {
         webUrl: 'https://example.com',
       }),
     ).toBe(
-      'https://openmaps.gov.bc.ca/geo/pub/TEST/ows?SERVICE=WMS&VERSION=1.1.1&REQUEST=GetLegendGraphic&FORMAT=image%2Fpng&TRANSPARENT=true&LAYER=pub%3ATEST&STYLE=1778',
+      'https://openmaps.gov.bc.ca/geo/pub/TEST/ows?SERVICE=WMS&VERSION=1.1.1&REQUEST=GetLegendGraphic&FORMAT=image%2Fpng&LAYER=pub%3ATEST&STYLE=1778',
+    )
+
+    expect(
+      getLegendGraphicUrl({
+        name: 'Filtered Layer',
+        url: 'https://openmaps.gov.bc.ca/geo/pub/TEST/ows',
+        layers: 'pub:TEST',
+        styles: '1835',
+        className: 'wl-pod-sources',
+        webUrl: 'https://example.com',
+      }),
+    ).toBe(
+      'https://openmaps.gov.bc.ca/geo/pub/TEST/ows?SERVICE=WMS&VERSION=1.1.1&REQUEST=GetLegendGraphic&FORMAT=image%2Fpng&LAYER=pub%3ATEST&TRANSPARENT=true&STYLE=1835',
     )
 
     expect(
@@ -55,7 +68,7 @@ describe('Test suite for map-utils', () => {
         webUrl: 'https://example.com',
       }),
     ).toBe(
-      'https://openmaps.gov.bc.ca/geo/pub/TEST/ows?foo=bar&SERVICE=WMS&VERSION=1.1.1&REQUEST=GetLegendGraphic&FORMAT=image%2Fpng&TRANSPARENT=true&LAYER=pub%3ATEST',
+      'https://openmaps.gov.bc.ca/geo/pub/TEST/ows?foo=bar&SERVICE=WMS&VERSION=1.1.1&REQUEST=GetLegendGraphic&FORMAT=image%2Fpng&LAYER=pub%3ATEST',
     )
 
     expect(

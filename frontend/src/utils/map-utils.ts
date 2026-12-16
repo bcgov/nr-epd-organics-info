@@ -14,9 +14,13 @@ export function getLegendGraphicUrl(layer: DataLayer): string | undefined {
     VERSION: '1.1.1',
     REQUEST: 'GetLegendGraphic',
     FORMAT: 'image/png',
-    TRANSPARENT: 'true',
     LAYER: layer.layers,
   })
+  // GeoServer adds extra blank height to some legends (e.g. Aquifers) when TRANSPARENT=true;
+  // only request transparency for layers with CSS filters (wl-pod-*) so white backgrounds aren't darkened.
+  if (layer.className) {
+    params.set('TRANSPARENT', 'true')
+  }
   if (layer.styles) {
     params.set('STYLE', layer.styles)
   }
