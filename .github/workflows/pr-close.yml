@@ -17,7 +17,7 @@ jobs:
     permissions:
       contents: read
       packages: write
-    uses: bcgov/actions-openshift/.github/workflows/.pr-close.yml@4f90febac02688f457ab02f1b596aa069a118280 # v0.13.0
+    uses: bcgov/actions-openshift/.github/workflows/.pr-close.yml@f0412e07a8bbddd9931dc16e3c77ceeebbf358a3 # v1.0.0
     secrets:
       oc_namespace: ${{ vars.oc_namespace }}
       oc_token: ${{ secrets.oc_token }}

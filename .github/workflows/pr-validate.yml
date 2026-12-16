@@ -21,7 +21,7 @@ jobs:
       pull-requests: write
     runs-on: ubuntu-26.04
     steps:
-      - uses: bcgov/actions/pr-validate@32a9fac5afe745cca5b5ea52daf84261eaadf4b4 # v0.17.1
+      - uses: bcgov/actions/pr-validate@985fb26cb0d0a9e58b7b2527b2dcbc1649879bcd # v1.0.0
         with:
           markdown: |
             ---
@@ -44,6 +44,6 @@ jobs:
     needs: [validate]
     runs-on: ubuntu-26.04
     steps:
-      - uses: bcgov/actions/workflow-results@32a9fac5afe745cca5b5ea52daf84261eaadf4b4 # v0.17.1
+      - uses: bcgov/actions/workflow-results@985fb26cb0d0a9e58b7b2527b2dcbc1649879bcd # v1.0.0
         with:
           needs: ${{ toJson(needs) }}
