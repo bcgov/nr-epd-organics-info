@@ -1,0 +1,15 @@
+name: Scoped Retry
+
+on:
+  workflow_run:
+    workflows: [PR, Merge]
+    types: [completed]
+
+permissions: {}
+
+jobs:
+  retry:
+    if: github.event.workflow_run.conclusion == 'failure'
+    permissions:
+      actions: write
+    uses: bcgov/actions/.github/workflows/scoped-retry.yml@4e1b94f9b87caa951ea18ff325024fd144b97c12 # v1.0.0
