@@ -35,7 +35,7 @@ jobs:
             exit 1
           fi
 
-      - uses: bcgov/actions-openshift/cert-keeper@f0412e07a8bbddd9931dc16e3c77ceeebbf358a3 # v1.0.0
+      - uses: bcgov/actions-openshift/cert-keeper@3005fc32a76ba3751ea3ab29e3fb731cafbeb40e # v1.0.0
         with:
           hostname: organicsinfo.gov.bc.ca
           route_name: nr-epd-organics-info-prod-frontend-vanity
@@ -50,7 +50,7 @@ jobs:
 
       - name: Notify on failure
         if: failure()
-        uses: bcgov/actions/workflow-notifier@985fb26cb0d0a9e58b7b2527b2dcbc1649879bcd # v1.0.0
+        uses: bcgov/actions/workflow-notifier@4e1b94f9b87caa951ea18ff325024fd144b97c12 # v1.0.0
         with:
           notify_codeowners: never
           notify_users: DonVergamini, tungjulie, mani-my
