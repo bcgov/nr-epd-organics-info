@@ -68,17 +68,64 @@ describe('DATA_LAYER_GROUPS', () => {
 })
 
 describe('check-data-layers helpers', () => {
-  it('builds a GetCapabilities URL without duplicating query params', () => {
+  it('builds a GetCapabilities URL without duplicating mixed-case query params', () => {
     expect(
-      buildCapabilitiesUrl('https://openmaps.gov.bc.ca/geo/pub/LAYER/ows'),
+      buildCapabilitiesUrl(
+        'https://openmaps.gov.bc.ca/geo/pub/LAYER/ows?SERVICE=WMS&REQUEST=GetCapabilities&foo=1',
+      ),
     ).toBe(
-      'https://openmaps.gov.bc.ca/geo/pub/LAYER/ows?service=WMS&request=GetCapabilities',
+      'https://openmaps.gov.bc.ca/geo/pub/LAYER/ows?foo=1&service=WMS&request=GetCapabilities',
     )
   })
 
-  it('accepts a capabilities document containing the layer and style', () => {
+  it('accepts a capabilities document containing the layer and style (and when style is omitted)', () => {
     const xml = sampleCapabilities('pub:LAYER_SP', ['7261'])
     expect(checkCapabilitiesXml(xml, 'pub:LAYER_SP', '7261')).toEqual([])
+    expect(checkCapabilitiesXml(xml, 'pub:LAYER_SP', undefined)).toEqual([])
+  })
+
+  it('does not let nested child layer names or styles satisfy parent checks', () => {
+    const xml = `
+      <WMS_Capabilities>
+        <Capability>
+          <Layer>
+            <Name>pub:PARENT</Name>
+            <Title>Parent &lt;LayerGroup&gt;</Title>
+            <Layer>
+              <Name>pub:CHILD</Name>
+              <Style><Name>9999</Name></Style>
+            </Layer>
+          </Layer>
+        </Capability>
+      </WMS_Capabilities>
+    `
+    expect(checkCapabilitiesXml(xml, 'pub:PARENT', '9999')).toEqual([
+      "style '9999' not found for layer 'pub:PARENT'",
+    ])
+    expect(checkCapabilitiesXml(xml, 'pub:CHILD', '9999')).toEqual([])
+  })
+
+  it('extracts double-quoted names containing apostrophes and fails when BASE_URL is missing', () => {
+    const extracted = extractLayers(`
+      const BASE_URL = 'https://openmaps.gov.bc.ca/geo/pub'
+      const layers = [{
+        name: "Owner's Reserve",
+        url: \`\${BASE_URL}/LAYER/ows\`,
+        layers: 'pub:LAYER',
+        styles: '1',
+      }]
+    `)
+    expect(extracted).toEqual([
+      {
+        name: "Owner's Reserve",
+        url: 'https://openmaps.gov.bc.ca/geo/pub/LAYER/ows',
+        layers: 'pub:LAYER',
+        styles: '1',
+      },
+    ])
+    expect(() =>
+      extractLayers("const layers = [{ url: `${BASE_URL}/LAYER/ows`, layers: 'pub:LAYER' }]"),
+    ).toThrow('BASE_URL')
   })
 
   it('reports missing or renamed layer names', () => {
@@ -95,18 +142,40 @@ describe('check-data-layers helpers', () => {
     ])
   })
 
-  it('reports WMS exception reports', () => {
-    const xml =
-      '<ServiceExceptionReport><ServiceException>Layer not defined</ServiceException></ServiceExceptionReport>'
-    expect(checkCapabilitiesXml(xml, 'pub:LAYER_SV', '7261')).toEqual([
-      'Layer not defined',
-    ])
+  it('reports WMS 1.1.1, 1.3.0, and namespaced OWS exception reports', () => {
+    expect(
+      checkCapabilitiesXml(
+        '<ServiceExceptionReport><ServiceException>Layer not defined</ServiceException></ServiceExceptionReport>',
+        'pub:LAYER_SV',
+        '7261',
+      ),
+    ).toEqual(['Layer not defined'])
+    expect(
+      checkCapabilitiesXml(
+        '<ExceptionReport><Exception exceptionCode="InvalidParameterValue">Unknown layer</Exception></ExceptionReport>',
+        'pub:LAYER_SV',
+        '7261',
+      ),
+    ).toEqual(['Unknown layer'])
+    expect(
+      checkCapabilitiesXml(
+        '<ows:ExceptionReport><ows:Exception>OWS failure</ows:Exception></ows:ExceptionReport>',
+        'pub:LAYER_SV',
+        '7261',
+      ),
+    ).toEqual(['OWS failure'])
   })
 
-  it('deduplicates fetches per unique URL and reports HTTP failures', async () => {
+  it('deduplicates fetches per unique URL and reports HTTP, network cause, and invalid URL failures', async () => {
     const fetchMock = vi.fn(async (input: string | URL | Request) => {
-      if (String(input).includes('MISSING')) {
+      const target = String(input)
+      if (target.includes('MISSING')) {
         return new Response('not found', { status: 404 })
+      }
+      if (target.includes('BOOM')) {
+        throw new TypeError('fetch failed', {
+          cause: new Error('ENOTFOUND openmaps.gov.bc.ca'),
+        })
       }
       return new Response(sampleCapabilities('pub:SHARED', ['1', '2']), {
         status: 200,
@@ -133,15 +202,28 @@ describe('check-data-layers helpers', () => {
           layers: 'pub:MISSING',
           styles: '9',
         },
+        {
+          name: 'Network Error',
+          url: 'https://openmaps.gov.bc.ca/geo/pub/BOOM/ows',
+          layers: 'pub:BOOM',
+          styles: '1',
+        },
+        {
+          name: 'Bad URL',
+          url: '/relative/ows',
+          layers: 'pub:BAD',
+          styles: '1',
+        },
       ],
       { fetchFn: fetchMock },
     )
 
-    expect(fetchMock).toHaveBeenCalledTimes(2)
-    expect(result.checkedUrls).toBe(2)
-    expect(result.checkedLayers).toBe(3)
-    expect(result.failures).toHaveLength(1)
-    expect(result.failures[0].name).toBe('Missing Layer')
+    expect(fetchMock).toHaveBeenCalledTimes(3)
+    expect(result.checkedUrls).toBe(4)
+    expect(result.checkedLayers).toBe(5)
+    expect(result.failures).toHaveLength(3)
     expect(result.failures[0].reason).toContain('HTTP 404')
+    expect(result.failures[1].reason).toContain('ENOTFOUND openmaps.gov.bc.ca')
+    expect(result.failures[2].reason).toContain('Invalid URL')
   })
 })

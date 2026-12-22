@@ -7,8 +7,17 @@ const DEFAULT_DATA_LAYERS_PATH = resolve(
   '../src/constants/data-layers.ts',
 )
 
+const MAX_CONCURRENCY = 4
+
 function escapeRegex(value) {
   return value.replaceAll(/[.*+?^${}()|[\]\\]/g, String.raw`\$&`)
+}
+
+function matchQuotedField(block, fieldName) {
+  const re = new RegExp(
+    String.raw`\b${escapeRegex(fieldName)}:\s*(['"\`])((?:(?!\1)[\s\S])*)\1`,
+  )
+  return block.match(re)?.[2]
 }
 
 /**
@@ -16,27 +25,28 @@ function escapeRegex(value) {
  * requiring a TypeScript transpiler or Vite path-alias resolution.
  */
 export function extractLayers(source) {
-  const baseUrlMatch = source.match(/const\s+BASE_URL\s*=\s*['"]([^'"]+)['"]/)
-  const baseUrl = baseUrlMatch?.[1] ?? ''
-  const expanded = source.replaceAll('${BASE_URL}', baseUrl)
+  const baseUrlMatch = source.match(
+    /const\s+BASE_URL\s*=\s*(['"`])((?:(?!\1)[\s\S])*)\1/,
+  )
+  const baseUrl = baseUrlMatch?.[2] ?? ''
+  if (source.includes('${BASE_URL}') && !baseUrl) {
+    throw new Error('data-layers source uses ${BASE_URL} but BASE_URL was not found')
+  }
+  const expanded = baseUrl ? source.replaceAll('${BASE_URL}', baseUrl) : source
 
   const layers = []
   const blockRe = /\{([^{}]*)\}/g
   for (const match of expanded.matchAll(blockRe)) {
     const block = match[1]
-    const urlMatch = block.match(/\burl:\s*(?:`([^`]+)`|'([^']+)'|"([^"]+)")/)
-    const layersMatch = block.match(/\blayers:\s*['"]([^'"]+)['"]/)
-    if (!urlMatch || !layersMatch) continue
-
-    const nameMatch = block.match(/\bname:\s*['"]([^'"]+)['"]/)
-    const stylesMatch = block.match(/\bstyles:\s*['"]([^'"]+)['"]/)
-    const url = urlMatch[1] ?? urlMatch[2] ?? urlMatch[3]
+    const url = matchQuotedField(block, 'url')
+    const layerId = matchQuotedField(block, 'layers')
+    if (!url || !layerId) continue
 
     layers.push({
-      name: nameMatch?.[1] ?? layersMatch[1],
+      name: matchQuotedField(block, 'name') ?? layerId,
       url,
-      layers: layersMatch[1],
-      styles: stylesMatch?.[1],
+      layers: layerId,
+      styles: matchQuotedField(block, 'styles'),
     })
   }
   return layers
@@ -44,16 +54,33 @@ export function extractLayers(source) {
 
 export function buildCapabilitiesUrl(layerUrl) {
   const url = new URL(layerUrl)
+  for (const key of [...url.searchParams.keys()]) {
+    if (/^(service|request)$/i.test(key)) {
+      url.searchParams.delete(key)
+    }
+  }
   url.searchParams.set('service', 'WMS')
   url.searchParams.set('request', 'GetCapabilities')
   return url.toString()
 }
 
-function extractMatchingLayerBlock(xml, layerName) {
+function stripCommentsAndCdata(xml) {
+  return xml
+    .replaceAll(/<!--[\s\S]*?-->/g, '')
+    .replaceAll(/<!\[CDATA\[[\s\S]*?\]\]>/g, '')
+}
+
+function extractDirectHeader(block) {
+  // Slice up to the first nested child <Layer> (ignoring the opening tag at 0)
+  const childMatch = block.slice(1).match(/<(?:\w+:)?Layer\b/)
+  return childMatch ? block.slice(0, childMatch.index + 1) : block
+}
+
+function extractMatchingLayerHeader(xml, layerName) {
   const nameToken = new RegExp(
-    String.raw`<Name>\s*${escapeRegex(layerName)}\s*</Name>`,
+    String.raw`<(?:\w+:)?Name>\s*${escapeRegex(layerName)}\s*</(?:\w+:)?Name>`,
   )
-  const tagRe = /<\/?Layer\b[^>]*>/g
+  const tagRe = /<\/?(?:\w+:)?Layer\b[^>]*>/g
   const stack = []
 
   for (const match of xml.matchAll(tagRe)) {
@@ -62,11 +89,14 @@ function extractMatchingLayerBlock(xml, layerName) {
       const start = stack.pop()
       if (start === undefined) continue
       const block = xml.slice(start, match.index + tag.length)
-      // Match the direct <Name> of this <Layer>, ignoring child <Layer> elements
-      const childIdx = block.indexOf('<Layer', 1)
-      const directHeader = childIdx === -1 ? block : block.slice(0, childIdx)
-      if (nameToken.test(directHeader)) {
-        return block
+      const directHeader = extractDirectHeader(block)
+      // Exclude <Style>...</Style> when checking the layer's own <Name>
+      const headerWithoutStyles = directHeader.replaceAll(
+        /<(?:\w+:)?Style\b[^>]*>[\s\S]*?<\/(?:\w+:)?Style>/g,
+        '',
+      )
+      if (nameToken.test(headerWithoutStyles)) {
+        return directHeader
       }
     } else if (!tag.endsWith('/>')) {
       stack.push(match.index)
@@ -80,9 +110,11 @@ function extractMatchingLayerBlock(xml, layerName) {
  * Returns a list of human-readable errors (empty when valid).
  */
 export function checkCapabilitiesXml(xml, layerName, styleId) {
-  if (/<(?:Service)?ExceptionReport\b/i.test(xml)) {
-    const msgMatch = xml.match(
-      /<(?:Service)?Exception(?:\s[^>]*)?>([\s\S]*?)<\/(?:Service)?Exception>/i,
+  const cleaned = stripCommentsAndCdata(xml)
+
+  if (/<(?:\w+:)?(?:Service)?ExceptionReport\b/i.test(cleaned)) {
+    const msgMatch = cleaned.match(
+      /<(?:\w+:)?(?:Service)?Exception(?:\s[^>]*)?>([\s\S]*?)<\/(?:\w+:)?(?:Service)?Exception>/i,
     )
     const detail = msgMatch
       ? msgMatch[1].replaceAll(/\s+/g, ' ').trim()
@@ -90,16 +122,16 @@ export function checkCapabilitiesXml(xml, layerName, styleId) {
     return [detail]
   }
 
-  const layerBlock = extractMatchingLayerBlock(xml, layerName)
-  if (!layerBlock) {
+  const layerHeader = extractMatchingLayerHeader(cleaned, layerName)
+  if (!layerHeader) {
     return [`layer '${layerName}' not found in GetCapabilities`]
   }
 
   if (styleId) {
     const styleRe = new RegExp(
-      String.raw`<Style\b[^>]*>\s*<Name>\s*${escapeRegex(styleId)}\s*</Name>`,
+      String.raw`<(?:\w+:)?Style\b[^>]*>\s*<(?:\w+:)?Name>\s*${escapeRegex(styleId)}\s*</(?:\w+:)?Name>`,
     )
-    if (!styleRe.test(layerBlock)) {
+    if (!styleRe.test(layerHeader)) {
       return [`style '${styleId}' not found for layer '${layerName}'`]
     }
   }
@@ -107,32 +139,45 @@ export function checkCapabilitiesXml(xml, layerName, styleId) {
   return []
 }
 
+function formatError(err) {
+  if (!(err instanceof Error)) return String(err)
+  if (!err.cause) return err.message
+  const cause = err.cause instanceof Error ? err.cause.message : String(err.cause)
+  return `${err.message} (${cause})`
+}
+
 export async function checkDataLayers(
   layers,
-  { fetchFn = fetch, timeoutMs = 20_000 } = {},
+  { fetchFn = fetch, timeoutMs = 20_000, concurrency = MAX_CONCURRENCY } = {},
 ) {
   const uniqueUrls = [...new Set(layers.map((layer) => layer.url))]
   const capabilitiesByUrl = new Map()
+  let nextIndex = 0
 
+  const workerCount = Math.min(Math.max(1, concurrency), uniqueUrls.length)
   await Promise.all(
-    uniqueUrls.map(async (layerUrl) => {
-      const capUrl = buildCapabilitiesUrl(layerUrl)
-      try {
-        const res = await fetchFn(capUrl, {
-          signal: AbortSignal.timeout(timeoutMs),
-        })
-        if (!res.ok) {
-          capabilitiesByUrl.set(layerUrl, {
-            error: `HTTP ${res.status} from ${capUrl}`,
+    Array.from({ length: workerCount }, async () => {
+      while (nextIndex < uniqueUrls.length) {
+        const layerUrl = uniqueUrls[nextIndex]
+        nextIndex += 1
+        try {
+          const capUrl = buildCapabilitiesUrl(layerUrl)
+          const res = await fetchFn(capUrl, {
+            signal: AbortSignal.timeout(timeoutMs),
           })
-          return
+          if (!res.ok) {
+            capabilitiesByUrl.set(layerUrl, {
+              error: `HTTP ${res.status} from ${capUrl}`,
+            })
+            continue
+          }
+          const xml = await res.text()
+          capabilitiesByUrl.set(layerUrl, { xml })
+        } catch (err) {
+          capabilitiesByUrl.set(layerUrl, {
+            error: `request failed for ${layerUrl}: ${formatError(err)}`,
+          })
         }
-        const xml = await res.text()
-        capabilitiesByUrl.set(layerUrl, { xml })
-      } catch (err) {
-        capabilitiesByUrl.set(layerUrl, {
-          error: `request failed for ${capUrl}: ${err instanceof Error ? err.message : String(err)}`,
-        })
       }
     }),
   )
