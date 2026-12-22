@@ -15,7 +15,7 @@ function escapeRegex(value) {
 
 function matchQuotedField(block, fieldName) {
   const re = new RegExp(
-    String.raw`\b${escapeRegex(fieldName)}:\s*(['"\`])((?:(?!\1)[\s\S])*)\1`,
+    String.raw`\b${escapeRegex(fieldName)}:\s*(['"\x60])((?:(?!\1)[\s\S])*)\1`,
   )
   return block.match(re)?.[2]
 }
@@ -110,18 +110,21 @@ function extractMatchingLayerHeader(xml, layerName) {
  * Returns a list of human-readable errors (empty when valid).
  */
 export function checkCapabilitiesXml(xml, layerName, styleId) {
-  const cleaned = stripCommentsAndCdata(xml)
+  const withoutComments = xml.replaceAll(/<!--[\s\S]*?-->/g, '')
 
-  if (/<(?:\w+:)?(?:Service)?ExceptionReport\b/i.test(cleaned)) {
-    const msgMatch = cleaned.match(
+  if (/<(?:\w+:)?(?:Service)?ExceptionReport\b/i.test(withoutComments)) {
+    const msgMatch = withoutComments.match(
       /<(?:\w+:)?(?:Service)?Exception(?:\s[^>]*)?>([\s\S]*?)<\/(?:\w+:)?(?:Service)?Exception>/i,
     )
-    const detail = msgMatch
-      ? msgMatch[1].replaceAll(/\s+/g, ' ').trim()
-      : 'WMS exception report'
+    const detail =
+      msgMatch?.[1]
+        .replaceAll(/<!\[CDATA\[([\s\S]*?)\]\]>/g, '$1')
+        .replaceAll(/\s+/g, ' ')
+        .trim() || 'WMS exception report'
     return [detail]
   }
 
+  const cleaned = stripCommentsAndCdata(xml)
   const layerHeader = extractMatchingLayerHeader(cleaned, layerName)
   if (!layerHeader) {
     return [`layer '${layerName}' not found in GetCapabilities`]

@@ -164,6 +164,20 @@ describe('check-data-layers helpers', () => {
         '7261',
       ),
     ).toEqual(['OWS failure'])
+    expect(
+      checkCapabilitiesXml(
+        '<ServiceExceptionReport><ServiceException><![CDATA[Layer not defined]]></ServiceException></ServiceExceptionReport>',
+        'pub:LAYER_SV',
+        '7261',
+      ),
+    ).toEqual(['Layer not defined'])
+    expect(
+      checkCapabilitiesXml(
+        '<ServiceExceptionReport><ServiceException>   </ServiceException></ServiceExceptionReport>',
+        'pub:LAYER_SV',
+        '7261',
+      ),
+    ).toEqual(['WMS exception report'])
   })
 
   it('deduplicates fetches per unique URL and reports HTTP, network cause, and invalid URL failures', async () => {
