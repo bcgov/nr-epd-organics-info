@@ -31,10 +31,26 @@ jobs:
         with:
           url: https://${{ env.PREFIX }}-${{ matrix.name }}.${{ env.DOMAIN }}
 
+  data_layers:
+    runs-on: ubuntu-26.04
+    name: GeoBC Data Layers
+    permissions:
+      contents: read
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .node-version
+      - name: Check GeoBC WMS layers
+        run: node frontend/scripts/check-data-layers.mjs
+
   # Opens or comments on a "fix: failure in Scheduled" issue when any job above fails
   results:
     name: Scheduled Results
-    needs: [zap_scan]
+    needs: [zap_scan, data_layers]
     if: always()
     runs-on: ubuntu-26.04
     permissions:

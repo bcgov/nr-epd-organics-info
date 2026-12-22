@@ -17,7 +17,8 @@
     "preview": "vite preview",
     "test:unit": "vitest --mode test",
     "test:cov": "vitest run --mode test --coverage",
-    "test:e2e": "npx playwright test"
+    "test:e2e": "npx playwright test",
+    "check:layers": "node scripts/check-data-layers.mjs"
   },
   "dependencies": {
     "@bcgov/bc-sans": "^2.1.0",
