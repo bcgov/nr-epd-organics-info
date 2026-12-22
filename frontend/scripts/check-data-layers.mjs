@@ -64,10 +64,47 @@ export function buildCapabilitiesUrl(layerUrl) {
   return url.toString()
 }
 
+function stripDelimited(input, openToken, closeToken) {
+  let out = ''
+  let pos = 0
+  while (pos < input.length) {
+    const start = input.indexOf(openToken, pos)
+    if (start === -1) {
+      out += input.slice(pos)
+      break
+    }
+    out += input.slice(pos, start)
+    const end = input.indexOf(closeToken, start + openToken.length)
+    if (end === -1) break
+    pos = end + closeToken.length
+  }
+  return out
+}
+
 function stripCommentsAndCdata(xml) {
-  return xml
-    .replaceAll(/<!--[\s\S]*?-->/g, '')
-    .replaceAll(/<!\[CDATA\[[\s\S]*?\]\]>/g, '')
+  return stripDelimited(stripDelimited(xml, '<!--', '-->'), '<![CDATA[', ']]>')
+}
+
+function unwrapCdata(text) {
+  let out = ''
+  let pos = 0
+  while (pos < text.length) {
+    const start = text.indexOf('<![CDATA[', pos)
+    if (start === -1) {
+      out += text.slice(pos)
+      break
+    }
+    out += text.slice(pos, start)
+    const contentStart = start + '<![CDATA['.length
+    const end = text.indexOf(']]>', contentStart)
+    if (end === -1) {
+      out += text.slice(contentStart)
+      break
+    }
+    out += text.slice(contentStart, end)
+    pos = end + ']]>'.length
+  }
+  return out
 }
 
 function extractDirectHeader(block) {
@@ -110,15 +147,14 @@ function extractMatchingLayerHeader(xml, layerName) {
  * Returns a list of human-readable errors (empty when valid).
  */
 export function checkCapabilitiesXml(xml, layerName, styleId) {
-  const withoutComments = xml.replaceAll(/<!--[\s\S]*?-->/g, '')
+  const withoutComments = stripDelimited(xml, '<!--', '-->')
 
   if (/<(?:\w+:)?(?:Service)?ExceptionReport\b/i.test(withoutComments)) {
     const msgMatch = withoutComments.match(
       /<(?:\w+:)?(?:Service)?Exception(?:\s[^>]*)?>([\s\S]*?)<\/(?:\w+:)?(?:Service)?Exception>/i,
     )
     const detail =
-      msgMatch?.[1]
-        .replaceAll(/<!\[CDATA\[([\s\S]*?)\]\]>/g, '$1')
+      (msgMatch ? unwrapCdata(msgMatch[1]) : '')
         .replaceAll(/\s+/g, ' ')
         .trim() || 'WMS exception report'
     return [detail]
