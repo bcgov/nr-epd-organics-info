@@ -14,7 +14,10 @@ jobs:
     name: Builds
     runs-on: ubuntu-26.04
     permissions:
+      contents: read
       packages: write
+      id-token: write
+      attestations: write
     strategy:
       matrix:
         package: [backend, frontend]
