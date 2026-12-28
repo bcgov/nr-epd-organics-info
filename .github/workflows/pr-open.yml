@@ -23,7 +23,7 @@ jobs:
         package: [backend, frontend]
     timeout-minutes: 10
     steps:
-      - uses: bcgov/actions/builder@4e1b94f9b87caa951ea18ff325024fd144b97c12 # v1.0.0
+      - uses: bcgov/actions/builder@68db312349ef446f5d833baa4dd89a39ed1e5e1b # v1.1.0
         with:
           package: ${{ matrix.package }}
           tag_fallback: latest
