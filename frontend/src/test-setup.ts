@@ -26,6 +26,14 @@ vi.mock('react-leaflet-cluster', () => {
   }
 })
 
+// jsdom does not compute layout (elements are 0x0), so Leaflet's 3D flyTo
+// animation divides by zero and throws Invalid LatLng (NaN, NaN).
+// jsdom 31.3+ exposes WebKitCSSMatrix, which turns Browser.any3d on.
+Object.defineProperty(window, 'L_DISABLE_3D', {
+  value: true,
+  writable: true,
+})
+
 // Define scrollTo and scrollIntoView
 Object.defineProperty(window, 'scrollTo', {
   value: () => {},
